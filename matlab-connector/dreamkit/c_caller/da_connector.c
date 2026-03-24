@@ -102,7 +102,7 @@ static int uds_write(const char *socket_path, const char *message) {
 }
 
 // Read pothole detection from left lane (zones 1, 4, 7)
-double kuksa_get_pothole_left() {
+double da_get_pothole_left() {
     char buffer[1024];
     const char *socket_path = "/tmp/kuksa_pothole_left.sock";
     
@@ -116,7 +116,7 @@ double kuksa_get_pothole_left() {
 }
 
 // Read pothole detection from center lane (zones 2, 5, 8)
-double kuksa_get_pothole_center() {
+double da_get_pothole_center() {
     char buffer[1024];
     const char *socket_path = "/tmp/kuksa_pothole_center.sock";
     
@@ -129,7 +129,7 @@ double kuksa_get_pothole_center() {
 }
 
 // Read pothole detection from right lane (zones 3, 6, 9)
-double kuksa_get_pothole_right() {
+double da_get_pothole_right() {
     char buffer[1024];
     const char *socket_path = "/tmp/kuksa_pothole_right.sock";
     
@@ -142,7 +142,7 @@ double kuksa_get_pothole_right() {
 }
 
 // Read steering wheel angle
-double kuksa_get_steering_angle() {
+double da_get_steering_angle() {
     char buffer[1024];
     const char *socket_path = "/tmp/kuksa_steering_angle.sock";
     
@@ -153,7 +153,7 @@ double kuksa_get_steering_angle() {
 }
 
 // Write hazard signal status
-void kuksa_set_hazard_signal(bool value) {
+void da_set_hazard_signal(bool value) {
     const char *socket_path = "/tmp/kuksa_hazard_signal.sock";
     char message[64];
     

@@ -95,11 +95,14 @@ end
 add_block("simulink/Sinks/Out1", model + "/hazard_out_port")
 
 %% steering compare
+% VSS convention: positive angle = steering LEFT, negative = steering RIGHT
+% steer_left: driver is steering LEFT (toward left pothole) when angle > +THRESHOLD
 add_block("simulink/Logic and Bit Operations/Compare To Constant", model + "/steer_left")
-set_param(model + "/steer_left","const","-STEERING_THRESHOLD","relop","<")
+set_param(model + "/steer_left","const","STEERING_THRESHOLD","relop",">")
 
+% steer_right: driver is steering RIGHT (toward right pothole) when angle < -THRESHOLD
 add_block("simulink/Logic and Bit Operations/Compare To Constant", model + "/steer_right")
-set_param(model + "/steer_right","const","STEERING_THRESHOLD","relop",">")
+set_param(model + "/steer_right","const","-STEERING_THRESHOLD","relop","<")
 
 %% AND blocks
 add_block("simulink/Logic and Bit Operations/Logical Operator", model + "/and_left")
@@ -206,8 +209,8 @@ subplot(5,1,4)
 plot(steering_out.Time, steering_out.Data, 'Color', [1 0.5 0], 'LineWidth', 1.5)
 ylabel("Steering Angle")
 xlim([0 12])
-yline(-5, '--k', 'Left Threshold (-5°)')
-yline(5, '--k', 'Right Threshold (+5°)')
+yline(5, '--k', 'Steer Left Threshold (+5°)')
+yline(-5, '--k', 'Steer Right Threshold (-5°)')
 grid on
 
 subplot(5,1,5)
