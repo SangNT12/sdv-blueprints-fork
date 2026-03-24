@@ -13,3 +13,8 @@ slprj/
 # OS/editor clutter
 .DS_Store
 Thumbs.db
+# Python virtual environment
+venv/
+
+# VSS client history
+.vss_client_history

@@ -16,15 +16,15 @@ end
 new_system(model)
 open_system(model)
 
-%% Configuration: Set USE_KUKSA to true when running on Linux with KUKSA feeders
-USE_KUKSA = true;  % Set to true for KUKSA integration, false for test signals
+%% Configuration: Set USE_DA to true when running on Linux with DA feeders
+USE_DA = true;  % Set to true for DA integration, false for test signals
 
 %% Code generation: Set GENERATE_CODE to true to generate C/C++ code with Simulink Coder
 GENERATE_CODE = false;  % Set to true for code generation, false to skip
 
 %% Add signal sources
-if USE_KUKSA
-    fprintf('Using KUKSA C Caller integration...\n');
+if USE_DA
+    fprintf('Using DA C Caller integration...\n');
 
     % Path to the c_caller folder (sibling of the model folder)
     script_dir = fileparts(mfilename('fullpath'));
@@ -34,32 +34,32 @@ if USE_KUKSA
     end
 
     % Configure Simulation Target so C Caller can import and simulate custom code
-    set_param(model, 'SimCustomHeaderCode', '#include "kuksa_connector.h"');
+    set_param(model, 'SimCustomHeaderCode', '#include "da_connector.h"');
     set_param(model, 'SimUserIncludeDirs', c_caller_dir);
-    set_param(model, 'SimUserSources', 'kuksa_connector.c');
+    set_param(model, 'SimUserSources', 'da_connector.c');
 
     % Configure code generation custom code as well
     set_param(model, 'CustomInclude', c_caller_dir);
-    set_param(model, 'CustomSource', 'kuksa_connector.c');
+    set_param(model, 'CustomSource', 'da_connector.c');
 
     % C Caller blocks use the imported function list from Simulation Target
     % Set discrete sample time (0.01 s) for all C Caller blocks
     SAMPLE_TIME = '0.01';
     
     add_block('simulink/User-Defined Functions/C Caller', model + "/pothole_right");
-    set_param(model + "/pothole_right", 'FunctionName', 'kuksa_get_pothole_right', 'SampleTime', SAMPLE_TIME);
+    set_param(model + "/pothole_right", 'FunctionName', 'da_get_pothole_right', 'SampleTime', SAMPLE_TIME);
 
     add_block('simulink/User-Defined Functions/C Caller', model + "/pothole_center");
-    set_param(model + "/pothole_center", 'FunctionName', 'kuksa_get_pothole_center', 'SampleTime', SAMPLE_TIME);
+    set_param(model + "/pothole_center", 'FunctionName', 'da_get_pothole_center', 'SampleTime', SAMPLE_TIME);
 
     add_block('simulink/User-Defined Functions/C Caller', model + "/pothole_left");
-    set_param(model + "/pothole_left", 'FunctionName', 'kuksa_get_pothole_left', 'SampleTime', SAMPLE_TIME);
+    set_param(model + "/pothole_left", 'FunctionName', 'da_get_pothole_left', 'SampleTime', SAMPLE_TIME);
 
     add_block('simulink/User-Defined Functions/C Caller', model + "/steering_angle");
-    set_param(model + "/steering_angle", 'FunctionName', 'kuksa_get_steering_angle', 'SampleTime', SAMPLE_TIME);
+    set_param(model + "/steering_angle", 'FunctionName', 'da_get_steering_angle', 'SampleTime', SAMPLE_TIME);
 
     add_block('simulink/User-Defined Functions/C Caller', model + "/hazard_signal");
-    set_param(model + "/hazard_signal", 'FunctionName', 'kuksa_set_hazard_signal', 'SampleTime', SAMPLE_TIME);
+    set_param(model + "/hazard_signal", 'FunctionName', 'da_set_hazard_signal', 'SampleTime', SAMPLE_TIME);
 
     % Refresh block interfaces so input/output ports exist before wiring
     set_param(model, 'SimulationCommand', 'update');

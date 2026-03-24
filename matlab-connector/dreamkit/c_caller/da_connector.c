@@ -1,30 +1,30 @@
-#include "kuksa_connector.h"
+#include "da_connector.h"
 #include <stdio.h>
 
 #ifdef _WIN32
 // Windows stub implementations
-double kuksa_get_pothole_left() {
-    fprintf(stderr, "ERROR: KUKSA connector not supported on Windows\n");
+double da_get_pothole_left() {
+    fprintf(stderr, "ERROR: DA connector not supported on Windows\n");
     return 0.0;
 }
 
-double kuksa_get_pothole_center() {
-    fprintf(stderr, "ERROR: KUKSA connector not supported on Windows\n");
+double da_get_pothole_center() {
+    fprintf(stderr, "ERROR: DA connector not supported on Windows\n");
     return 0.0;
 }
 
-double kuksa_get_pothole_right() {
-    fprintf(stderr, "ERROR: KUKSA connector not supported on Windows\n");
+double da_get_pothole_right() {
+    fprintf(stderr, "ERROR: DA connector not supported on Windows\n");
     return 0.0;
 }
 
-double kuksa_get_steering_angle() {
-    fprintf(stderr, "ERROR: KUKSA connector not supported on Windows\n");
+double da_get_steering_angle() {
+    fprintf(stderr, "ERROR: DA connector not supported on Windows\n");
     return 0.0;
 }
 
-void kuksa_set_hazard_signal(bool value) {
-    fprintf(stderr, "ERROR: KUKSA connector not supported on Windows\n");
+void da_set_hazard_signal(bool value) {
+    fprintf(stderr, "ERROR: DA connector not supported on Windows\n");
 }
 
 #else

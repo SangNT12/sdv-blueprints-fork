@@ -1,19 +1,19 @@
-# Dreamkit Simulink + KUKSA Integration
+# Dreamkit Simulink + DA Integration
 
 This folder contains the current Simulink prototype for pothole hazard detection using:
 
 - a generated model script in `model/PotholeAlert.m`
-- C Caller blocks for KUKSA I/O
+- C Caller blocks for DA I/O
 - a small C bridge in `c_caller/`
-- Python socket bridge processes that connect KUKSA to the C code
+- Python socket bridge processes that connect DA to the C code
 
 ## Folder Layout
 
 ```text
 dreamkit/
 ├── c_caller/
-│   ├── kuksa_connector.h
-│   ├── kuksa_connector.c
+│   ├── da_connector.h
+│   ├── da_connector.c
 │   ├── pothole_feeder.py
 │   ├── steering_feeder.py
 │   └── hazard_listener.py
@@ -27,7 +27,7 @@ dreamkit/
 
 `model/PotholeAlert.m` builds a Simulink model named `PotholeAlertModel` from scratch.
 
-When `USE_KUKSA = true`, the script:
+When `USE_DA = true`, the script:
 
 - locates `dreamkit/c_caller`
 - configures Simulation Target and Custom Code settings
@@ -35,7 +35,7 @@ When `USE_KUKSA = true`, the script:
 - wires the hazard logic
 - saves and simulates the model
 
-When `USE_KUKSA = false`, the script instead creates test signal sources:
+When `USE_DA = false`, the script instead creates test signal sources:
 
 - pulse generators for left / center / right pothole detections
 - a sine wave for steering angle
@@ -54,18 +54,18 @@ Center-lane potholes are logged but do not trigger the hazard signal.
 
 ## C Caller Functions
 
-The C API is defined in `c_caller/kuksa_connector.h`.
+The C API is defined in `c_caller/da_connector.h`.
 
 ### Read functions
 
-- `double kuksa_get_pothole_left()`
-- `double kuksa_get_pothole_center()`
-- `double kuksa_get_pothole_right()`
-- `double kuksa_get_steering_angle()`
+- `double da_get_pothole_left()`
+- `double da_get_pothole_center()`
+- `double da_get_pothole_right()`
+- `double da_get_steering_angle()`
 
 ### Write function
 
-- `void kuksa_set_hazard_signal(bool value)`
+- `void da_set_hazard_signal(bool value)`
 
 The write path now uses `bool`, which matches the logical hazard output in Simulink.
 
@@ -74,20 +74,20 @@ The write path now uses `bool`, which matches the logical hazard output in Simul
 ```text
 Simulink model
    │
-   ├── C Caller: kuksa_get_pothole_left()
-   ├── C Caller: kuksa_get_pothole_center()
-   ├── C Caller: kuksa_get_pothole_right()
-   ├── C Caller: kuksa_get_steering_angle()
-   └── C Caller: kuksa_set_hazard_signal(bool)
+   ├── C Caller: da_get_pothole_left()
+   ├── C Caller: da_get_pothole_center()
+   ├── C Caller: da_get_pothole_right()
+   ├── C Caller: da_get_steering_angle()
+   └── C Caller: da_set_hazard_signal(bool)
             │
             ▼
-     c_caller/kuksa_connector.c
+     c_caller/da_connector.c
             │
             ▼
       Unix domain sockets
             │
             ▼
- Python bridge processes ↔ KUKSA Databroker
+ Python bridge processes ↔ DA Databroker
 ```
 
 ## Socket Mapping
@@ -96,18 +96,18 @@ Simulink model
 
 | Function | Socket | Meaning |
 |---|---|---|
-| `kuksa_get_pothole_left()` | `/tmp/kuksa_pothole_left.sock` | Left-lane pothole present |
-| `kuksa_get_pothole_center()` | `/tmp/kuksa_pothole_center.sock` | Center-lane pothole present |
-| `kuksa_get_pothole_right()` | `/tmp/kuksa_pothole_right.sock` | Right-lane pothole present |
-| `kuksa_get_steering_angle()` | `/tmp/kuksa_steering_angle.sock` | Steering wheel angle |
+| `da_get_pothole_left()` | `/tmp/da_pothole_left.sock` | Left-lane pothole present |
+| `da_get_pothole_center()` | `/tmp/da_pothole_center.sock` | Center-lane pothole present |
+| `da_get_pothole_right()` | `/tmp/da_pothole_right.sock` | Right-lane pothole present |
+| `da_get_steering_angle()` | `/tmp/da_steering_angle.sock` | Steering wheel angle |
 
 ### Output written by the C code
 
 | Function | Socket | Meaning |
 |---|---|---|
-| `kuksa_set_hazard_signal(bool)` | `/tmp/kuksa_hazard_signal.sock` | Hazard on/off |
+| `da_set_hazard_signal(bool)` | `/tmp/da_hazard_signal.sock` | Hazard on/off |
 
-`kuksa_connector.c` writes the hazard signal as the strings `true` or `false`.
+`da_connector.c` writes the hazard signal as the strings `true` or `false`.
 
 ## How To Run
 
@@ -121,7 +121,7 @@ python3 steering_feeder.py
 python3 hazard_listener.py
 ```
 
-These scripts bridge between KUKSA and the Unix domain sockets used by `kuksa_connector.c`.
+These scripts bridge between DA and the Unix domain sockets used by `da_connector.c`.
 
 ### 2. Open MATLAB / Simulink
 
@@ -136,8 +136,8 @@ PotholeAlert
 
 Inside `model/PotholeAlert.m`:
 
-- `USE_KUKSA = true` uses the C Caller integration
-- `USE_KUKSA = false` uses synthetic test sources
+- `USE_DA = true` uses the C Caller integration
+- `USE_DA = false` uses synthetic test sources
 
 ## Current Simulink Blocks Created by the Script
 
@@ -173,13 +173,13 @@ Inside `model/PotholeAlert.m`:
 
 Use `model/PotholeAlert.m` as the entry point.
 
-Use `c_caller/kuksa_connector.{h,c}` as the Simulink C interface.
+Use `c_caller/da_connector.{h,c}` as the Simulink C interface.
 
-Use the Python scripts in `c_caller/` to bridge KUKSA and the Unix sockets.
+Use the Python scripts in `c_caller/` to bridge DA and the Unix sockets.
 
 If you update the signal interface, keep these in sync:
 
 - `model/PotholeAlert.m`
-- `c_caller/kuksa_connector.h`
-- `c_caller/kuksa_connector.c`
+- `c_caller/da_connector.h`
+- `c_caller/da_connector.c`
 - the Python bridge scripts
