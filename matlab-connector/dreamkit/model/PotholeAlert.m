@@ -1,8 +1,3 @@
-%% parameter
-% Matches Python pothole_hazard_logic.py default threshold of -5/+5
-STEERING_THRESHOLD = Simulink.Parameter;
-STEERING_THRESHOLD.Value = 5;
-
 %% model name (use different name to avoid shadowing the script)
 model = "PotholeAlertModel";
 
@@ -95,14 +90,12 @@ end
 add_block("simulink/Sinks/Out1", model + "/hazard_out_port")
 
 %% steering compare
-% VSS convention: positive angle = steering LEFT, negative = steering RIGHT
-% steer_left: driver is steering LEFT (toward left pothole) when angle > +THRESHOLD
 add_block("simulink/Logic and Bit Operations/Compare To Constant", model + "/steer_left")
-set_param(model + "/steer_left","const","STEERING_THRESHOLD","relop",">")
+set_param(model + "/steer_left","const","-5","relop","<")
 
-% steer_right: driver is steering RIGHT (toward right pothole) when angle < -THRESHOLD
 add_block("simulink/Logic and Bit Operations/Compare To Constant", model + "/steer_right")
-set_param(model + "/steer_right","const","-STEERING_THRESHOLD","relop","<")
+set_param(model + "/steer_right","const","5","relop",">")
+
 
 %% AND blocks
 add_block("simulink/Logic and Bit Operations/Logical Operator", model + "/and_left")
@@ -154,6 +147,24 @@ add_block("simulink/Sinks/To Workspace", model + "/hazard_log")
 set_param(model + "/hazard_log","VariableName","hazard_out")
 add_line(model,"or/1","hazard_log/1")
 
+%% Enable signal logging for External Mode / Data Inspector
+set_param(model, 'SignalLogging', 'on');
+set_param(model, 'SignalLoggingName', 'logsout');
+
+% Mark output signals for logging so they appear in Data Inspector
+blocks_to_log = {'/pothole_left', '/pothole_center', '/pothole_right', '/steering_angle', '/or'};
+log_names = {'pothole_left_logged', 'pothole_center_logged', 'pothole_right_logged', 'steering_angle_logged', 'hazard_output_logged'};
+for i = 1:length(blocks_to_log)
+    try
+        ph = get_param(model + blocks_to_log{i}, 'PortHandles');
+        set_param(ph.Outport(1), 'DataLogging', 'on');
+        set_param(ph.Outport(1), 'DataLoggingNameMode', 'Custom');
+        set_param(ph.Outport(1), 'DataLoggingName', log_names{i});
+    catch ME
+        fprintf('Warning: Could not set logging for %s. Error: %s\n', blocks_to_log{i}, ME.message);
+    end
+end
+
 %% arrange full model
 Simulink.BlockDiagram.arrangeSystem(model)
 
@@ -173,50 +184,3 @@ end
 %% run simulation
 set_param(model,"StopTime","12")
 simOut = sim(model);
-
-%% plot timing diagram
-pothole_left_out = simOut.pothole_left_out;
-pothole_center_out = simOut.pothole_center_out;
-pothole_right_out = simOut.pothole_right_out;
-steering_out = simOut.steering_out;
-hazard_out = simOut.hazard_out;
-
-figure
-
-subplot(5,1,1)
-plot(pothole_left_out.Time, pothole_left_out.Data, 'b', 'LineWidth', 1.5)
-ylabel("Pothole Left")
-xlim([0 12])
-ylim([-0.5 1.5])
-grid on
-title("Timing Diagram - Hazard Logic (Python-aligned): Left+Right Only")
-
-subplot(5,1,2)
-plot(pothole_center_out.Time, pothole_center_out.Data, 'g', 'LineWidth', 1.5)
-ylabel("Pothole Center")
-xlim([0 12])
-ylim([-0.5 1.5])
-grid on
-
-subplot(5,1,3)
-plot(pothole_right_out.Time, pothole_right_out.Data, 'm', 'LineWidth', 1.5)
-ylabel("Pothole Right")
-xlim([0 12])
-ylim([-0.5 1.5])
-grid on
-
-subplot(5,1,4)
-plot(steering_out.Time, steering_out.Data, 'Color', [1 0.5 0], 'LineWidth', 1.5)
-ylabel("Steering Angle")
-xlim([0 12])
-yline(5, '--k', 'Steer Left Threshold (+5°)')
-yline(-5, '--k', 'Steer Right Threshold (-5°)')
-grid on
-
-subplot(5,1,5)
-plot(hazard_out.Time, hazard_out.Data, 'r', 'LineWidth', 2)
-ylabel("Hazard Signal")
-xlabel("Time (s)")
-xlim([0 12])
-ylim([-0.5 1.5])
-grid on

@@ -70,13 +70,24 @@ class PotholeFeeder:
         return any(pothole_dict.get(z, False) for z in zones)
     
     def _handle_client(self, conn, lane):
-        """Send latest value to connected client"""
+        """Keep connection open and stream updates to client"""
+        last_sent = None
         try:
-            with self.lock:
-                value = "true" if self.values[lane] else "false"
-            conn.sendall((value + '\n').encode('utf-8'))
+            while self.running:
+                with self.lock:
+                    current_value = self.values[lane]
+                
+                # Only send if value changed
+                if current_value != last_sent:
+                    value_str = "true" if current_value else "false"
+                    conn.sendall((value_str + '\n').encode('utf-8'))
+                    last_sent = current_value
+                
+                # Brief sleep to avoid busy-waiting
+                import time
+                time.sleep(0.01)
         except Exception as e:
-            print(f"[ERROR] Failed to send to client ({lane}): {e}")
+            print(f"[ERROR] Client disconnected ({lane}): {e}")
         finally:
             try:
                 conn.close()
@@ -87,14 +98,17 @@ class PotholeFeeder:
         """Accept incoming connections for a lane"""
         while self.running:
             try:
-                conn, _ = server_sock.accept()
+                conn, addr = server_sock.accept()
+                print(f"[INFO] Client connected to {lane} lane socket")
                 client_thread = threading.Thread(
                     target=self._handle_client,
                     args=(conn, lane)
                 )
                 client_thread.daemon = True
                 client_thread.start()
-            except Exception:
+            except Exception as e:
+                if self.running:
+                    print(f"[ERROR] Accept error ({lane}): {e}")
                 break
     
     def _create_socket_server(self, lane):
